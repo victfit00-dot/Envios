@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EXPRESS — Gestión y Rastreo</title>
+  <title>DHL Florida — Gestión y Rastreo</title>
   <style>
     :root {
       --yellow: #FFCC00;
@@ -53,7 +53,7 @@
       align-items: center;
       justify-content: space-between;
     }
-    .logo { font-weight: 950; font-style: italic; font-size: 1.5rem; color: var(--red); letter-spacing: 1px; }
+    .logo { font-weight: 950; font-style: italic; font-size: 1.35rem; color: var(--red); letter-spacing: 0.5px; }
     .auth-body { padding: 22px; }
     label { display: block; font-size: 0.85rem; font-weight: 700; margin-top: 12px; }
     input, select, textarea {
@@ -128,13 +128,15 @@
     .chip { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; }
     .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-    /* Tarjetas de paquetes */
+    /* Tarjetas de paquetes y registro admin */
     .card { border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; background: #fff; }
     .pkg-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
     .badge { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: var(--run-bg); color: var(--run-tx); }
     .badge.ok { background: var(--ok-bg); color: var(--ok-tx); }
     .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 0.9rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .log-item { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+    .log-item:last-child { border-bottom: 0; }
 
     /* Drawer & Modal */
     .drawer-bg, .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; justify-content: flex-end; z-index: 50; }
@@ -148,7 +150,7 @@
 <body>
   <section id="loginScreen" class="auth-wrap">
     <div class="auth-card">
-      <div class="auth-top"><span class="logo">EXPRESS</span></div>
+      <div class="auth-top"><span class="logo">DHL Florida</span></div>
       <form id="loginForm" class="auth-body">
         <h2 style="margin:0 0 4px;">Iniciar sesión</h2>
         <label for="userField">Usuario o número</label>
@@ -163,7 +165,7 @@
 
   <section id="mainScreen" class="hidden">
     <header class="topbar">
-      <span class="logo">EXPRESS</span>
+      <span class="logo">DHL Florida</span>
       <button id="openDrawer" class="burger" aria-label="Menú">☰</button>
     </header>
 
@@ -204,13 +206,22 @@
       </section>
 
       <section id="list"></section>
+
+      <!-- Registro de accesos exclusivo para el administrador -->
+      <section id="logsSection" class="card hidden" style="margin-top:24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h3 style="margin:0;">Registro de inicios de sesión</h3>
+          <button id="clearLogsBtn" class="btn btn-soft" style="padding:7px 14px;font-size:0.84rem;">Limpiar historial</button>
+        </div>
+        <div id="logsList" style="margin-top:10px;"></div>
+      </section>
     </main>
   </section>
 
   <div id="drawerBg" class="drawer-bg hidden">
     <aside class="drawer">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="logo">EXPRESS</span>
+        <span class="logo">DHL Florida</span>
         <button id="closeDrawer" class="btn btn-soft">✕</button>
       </div>
       <button id="drawerAdd" class="btn btn-red">+ Agregar paquete</button>
@@ -256,8 +267,9 @@
   </div>
 
   <script>
-    const DB_KEY = 'express_full_pkgs_v1';
-    const ROLE_KEY = 'express_full_role_v1';
+    const DB_KEY = 'dhl_florida_pkgs_v1';
+    const ROLE_KEY = 'dhl_florida_role_v1';
+    const LOGS_KEY = 'dhl_florida_logs_v1';
     const ADMIN_USER = 'admin';
     const ADMIN_PASS = 'admin123';
 
@@ -274,11 +286,22 @@
     ];
 
     let pkgs = JSON.parse(localStorage.getItem(DB_KEY) || 'null') || initialPkgs;
+    let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
     let role = localStorage.getItem(ROLE_KEY) || null;
     let filter = 'all';
 
     const save = () => localStorage.setItem(DB_KEY, JSON.stringify(pkgs));
+    const saveLogs = () => localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
     const money = (n) => '$' + Number(n || 0).toFixed(2);
+
+    function addLoginLog(identifier) {
+      logs.unshift({
+        user: identifier,
+        date: new Date().toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' })
+      });
+      if (logs.length > 100) logs.pop();
+      saveLogs();
+    }
 
     function renderSlides() {
       const s = slides[slideIdx];
@@ -291,10 +314,25 @@
     }
     window.setSlide = (i) => { slideIdx = i; renderSlides(); };
 
+    function renderLogs() {
+      const logsList = document.getElementById('logsList');
+      if (!logs.length) {
+        logsList.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;">Aún no hay inicios de sesión registrados.</div>';
+        return;
+      }
+      logsList.innerHTML = logs.map(l => `
+        <div class="log-item">
+          <span><strong>${l.user}</strong></span>
+          <span style="color:var(--muted);">${l.date}</span>
+        </div>
+      `).join('');
+    }
+
     function renderApp() {
       const isAdmin = role === 'admin';
       document.getElementById('btnAddHero').classList.toggle('hidden', !isAdmin);
       document.getElementById('drawerAdd').classList.toggle('hidden', !isAdmin);
+      document.getElementById('logsSection').classList.toggle('hidden', !isAdmin);
 
       document.getElementById('kTotal').textContent = pkgs.length;
       document.getElementById('kTransit').textContent = pkgs.filter(p => p.status === 'En camino').length;
@@ -332,6 +370,8 @@
           </article>
         `;
       }).join('') || '<div class="card" style="color:var(--muted)">No hay paquetes para mostrar.</div>';
+
+      if (isAdmin) renderLogs();
     }
 
     function syncScreen() {
@@ -358,12 +398,25 @@
       const u = document.getElementById('userField').value.trim();
       const p = document.getElementById('passField').value;
       const err = document.getElementById('loginError');
-      if (u === ADMIN_USER && p === ADMIN_PASS) role = 'admin';
-      else if (/^\d+$/.test(u)) role = 'viewer';
-      else { err.textContent = 'Credenciales inválidas.'; return; }
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        role = 'admin';
+      } else if (/^\d+$/.test(u)) {
+        role = 'viewer';
+        addLoginLog(u);
+      } else {
+        err.textContent = 'Credenciales inválidas.';
+        return;
+      }
       err.textContent = '';
       localStorage.setItem(ROLE_KEY, role);
       syncScreen();
+    });
+
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      if (role !== 'admin') return;
+      logs = [];
+      saveLogs();
+      renderLogs();
     });
 
     const logout = () => { role = null; localStorage.removeItem(ROLE_KEY); document.getElementById('drawerBg').classList.add('hidden'); syncScreen(); };
