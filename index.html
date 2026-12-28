@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión y Rastreo de Paquetes</title>
+  <style>
+    :root {
+      --yellow: #FFCC00;
+      --yellow-dark: #E6B800;
+      --red: #D40511;
+      --red-dark: #B0040E;
+      --ink: #1A1A1A;
+      --muted: #5C5C5C;
+      --bg: #FFFFFF;
+      --surface: #F7F7F7;
+      --border: #E5E5E5;
+      --ok-bg: #E8F6EE;
+      --ok-tx: #146C3B;
+      --warn-bg: #FFF6D6;
+      --warn-tx: #7A5600;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      margin: 12px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--yellow), var(--yellow-dark));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { font-weight: 900; font-size: 1.25rem; letter-spacing: 0.5px; color: var(--red); }
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { background: var(--red-dark); }
+    .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .login-box { max-width: 420px; margin: 48px auto; }
+    label { display: block; font-weight: 700; font-size: 0.85rem; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      margin-top: 4px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn-tx);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-tx); }
+    .pkg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none !important; }
+    .banner {
+      background: var(--yellow);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <section id="loginView" class="wrap">
+    <div class="card login-box">
+      <div class="brand" style="margin-bottom:8px;">EXPRESS</div>
+      <h2 style="margin:0 0 6px;">Iniciar sesión</h2>
+      <form id="loginForm">
+        <label for="userInput">Usuario o número</label>
+        <input id="userInput" required autocomplete="username" />
+        <label for="passInput">Contraseña</label>
+        <input id="passInput" type="password" autocomplete="current-password" />
+        <div style="margin-top:16px;">
+          <button class="btn btn-red" type="submit" style="width:100%;">Ingresar</button>
+        </div>
+        <p id="loginMsg" class="muted" style="color:var(--red);"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <header>
+      <div class="brand">EXPRESS</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="addBtn" class="btn btn-red">+ Agregar paquete</button>
+        <button id="logoutBtn" class="btn btn-ghost">Salir</button>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div id="readonlyBanner" class="banner hidden">Vista de consulta activa</div>
+
+      <div id="formCard" class="card hidden">
+        <h3 id="formTitle" style="margin-top:0;">Nuevo paquete</h3>
+        <form id="pkgForm">
+          <input type="hidden" id="editId" />
+          <div class="row">
+            <div>
+              <label for="tracking">Guía / Código</label>
+              <input id="tracking" required />
+            </div>
+            <div>
+              <label for="status">Estado</label>
+              <select id="status">
+                <option value="En camino" selected>En camino</option>
+                <option value="Entregado">Entregado</option>
+              </select>
+            </div>
+            <div>
+              <label for="valueUsd">Valor declarado (USD)</label>
+              <input id="valueUsd" type="number" min="0" step="0.01" required />
+            </div>
+          </div>
+          <label for="desc">Descripción del contenido</label>
+          <textarea id="desc" rows="2" required></textarea>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;">
+            <input id="insured" type="checkbox" style="width:auto;margin:0;" />
+            Agregar seguro al paquete (3 %)
+          </label>
+          <div style="margin-top:14px;display:flex;gap:8px;">
+            <button class="btn btn-red" type="submit">Guardar</button>
+            <button id="cancelForm" class="btn btn-ghost" type="button">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="pkgList"></div>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'express_pkgs_v1';
+    const SESSION_KEY = 'express_session_v1';
+    const ADMIN_USER = 'admin';
+    const ADMIN_PASS = 'admin123';
+
+    const seed = [
+      { id: '1', tracking: 'PKG-1001', status: 'En camino', valueUsd: 250, desc: 'Teléfono y cargador', insured: true }
+    ];
+
+    const loadPkgs = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : seed;
+      } catch { return seed; }
+    };
+    const savePkgs = (list) => localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+    let role = localStorage.getItem(SESSION_KEY) || null;
+    let pkgs = loadPkgs();
+
+    const loginView = document.getElementById('loginView');
+    const appView = document.getElementById('appView');
+    const addBtn = document.getElementById('addBtn');
+    const readonlyBanner = document.getElementById('readonlyBanner');
+    const formCard = document.getElementById('formCard');
+    const pkgList = document.getElementById('pkgList');
+
+    function render() {
+      if (!role) {
+        loginView.classList.remove('hidden');
+        appView.classList.add('hidden');
+        return;
+      }
+      loginView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      const isAdmin = role === 'admin';
+      addBtn.classList.toggle('hidden', !isAdmin);
+      readonlyBanner.classList.toggle('hidden', isAdmin);
+      if (!isAdmin) formCard.classList.add('hidden');
+
+      pkgList.innerHTML = pkgs.map(p => {
+        const insFee = p.insured ? (Number(p.valueUsd) * 0.03).toFixed(2) : '0.00';
+        const badgeClass = p.status === 'Entregado' ? 'badge ok' : 'badge';
+        return `
+          <div class="card pkg">
+            <div>
+              <strong>${p.tracking}</strong> <span class="${badgeClass}">${p.status}</span>
+              <div class="muted">${p.desc}</div>
+              <div class="muted">Valor: $${Number(p.valueUsd).toFixed(2)} · Seguro: ${p.insured ? 'Sí ($' + insFee + ')' : 'No'}</div>
+            </div>
+            ${isAdmin ? `
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-ghost" onclick="editPkg('${p.id}')">Editar</button>
+                <button class="btn btn-ghost" onclick="delPkg('${p.id}')">Borrar</button>
+              </div>` : ''}
+          </div>
+        `;
+      }).join('') || '<div class="card muted">Sin paquetes registrados.</div>';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('userInput').value.trim();
+      const p = document.getElementById('passInput').value;
+      const msg = document.getElementById('loginMsg');
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        role = 'admin';
+      } else if (/^\d+$/.test(u)) {
+        role = 'viewer';
+      } else {
+        msg.textContent = 'Datos no válidos.';
+        return;
+      }
+      msg.textContent = '';
+      localStorage.setItem(SESSION_KEY, role);
+      render();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      role = null;
+      localStorage.removeItem(SESSION_KEY);
+      render();
+    });
+
+    addBtn.addEventListener('click', () => {
+      document.getElementById('formTitle').textContent = 'Nuevo paquete';
+      document.getElementById('editId').value = '';
+      document.getElementById('pkgForm').reset();
+      document.getElementById('status').value = 'En camino';
+      formCard.classList.remove('hidden');
+    });
+
+    document.getElementById('cancelForm').addEventListener('click', () => {
+      formCard.classList.add('hidden');
+    });
+
+    document.getElementById('pkgForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (role !== 'admin') return;
+      const id = document.getElementById('editId').value || String(Date.now());
+      const item = {
+        id,
+        tracking: document.getElementById('tracking').value.trim(),
+        status: document.getElementById('status').value,
+        valueUsd: Number(document.getElementById('valueUsd').value || 0),
+        desc: document.getElementById('desc').value.trim(),
+        insured: document.getElementById('insured').checked
+      };
+      const idx = pkgs.findIndex(x => x.id === id);
+      if (idx >= 0) pkgs[idx] = item; else pkgs.unshift(item);
+      savePkgs(pkgs);
+      formCard.classList.add('hidden');
+      render();
+    });
+
+    window.editPkg = (id) => {
+      if (role !== 'admin') return;
+      const p = pkgs.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('formTitle').textContent = 'Editar paquete';
+      document.getElementById('editId').value = p.id;
+      document.getElementById('tracking').value = p.tracking;
+      document.getElementById('status').value = p.status;
+      document.getElementById('valueUsd').value = p.valueUsd;
+      document.getElementById('desc').value = p.desc;
+      document.getElementById('insured').checked = Boolean(p.insured);
+      formCard.classList.remove('hidden');
+    };
+
+    window.delPkg = (id) => {
+      if (role !== 'admin') return;
+      pkgs = pkgs.filter(x => x.id !== id);
+      savePkgs(pkgs);
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
