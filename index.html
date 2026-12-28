@@ -3,299 +3,457 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestión y Rastreo de Paquetes</title>
+  <title>EXPRESS — Gestión y Rastreo</title>
   <style>
     :root {
       --yellow: #FFCC00;
-      --yellow-dark: #E6B800;
+      --yellow-2: #F5B800;
       --red: #D40511;
-      --red-dark: #B0040E;
+      --red-dark: #A8030D;
       --ink: #1A1A1A;
-      --muted: #5C5C5C;
+      --muted: #5E5E5E;
       --bg: #FFFFFF;
-      --surface: #F7F7F7;
-      --border: #E5E5E5;
-      --ok-bg: #E8F6EE;
+      --soft: #F6F6F6;
+      --line: #E6E6E6;
+      --ok-bg: #E7F6EC;
       --ok-tx: #146C3B;
-      --warn-bg: #FFF6D6;
-      --warn-tx: #7A5600;
+      --run-bg: #FFF4CC;
+      --run-tx: #7A5400;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
       color: var(--ink);
+    }
+    .hidden { display: none !important; }
+
+    /* Login limpio sin pistas de rol */
+    .auth-wrap {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: radial-gradient(circle at top, #FFF3B8 0%, #FFFFFF 55%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.08);
       background: var(--bg);
     }
-    header {
-      margin: 12px;
-      padding: 14px 18px;
-      border-radius: 14px;
-      background: linear-gradient(90deg, var(--yellow), var(--yellow-dark));
+    .auth-top {
+      background: linear-gradient(90deg, var(--yellow), var(--yellow-2));
+      padding: 18px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
     }
-    .brand { font-weight: 900; font-size: 1.25rem; letter-spacing: 0.5px; color: var(--red); }
+    .logo { font-weight: 950; font-style: italic; font-size: 1.5rem; color: var(--red); letter-spacing: 1px; }
+    .auth-body { padding: 22px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin-top: 12px; }
+    input, select, textarea {
+      width: 100%;
+      margin-top: 5px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #D6D6D6;
+      font-size: 1rem;
+      background: #fff;
+    }
     .btn {
       border: 0;
       border-radius: 999px;
-      padding: 10px 18px;
-      font-weight: 700;
+      padding: 12px 20px;
+      font-weight: 800;
+      font-size: 0.96rem;
       cursor: pointer;
-      font-size: 0.95rem;
     }
     .btn-red { background: var(--red); color: #fff; }
     .btn-red:hover { background: var(--red-dark); }
-    .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
-    .card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
+    .btn-soft { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+
+    /* Header estilo captura */
+    .topbar {
+      margin: 12px 14px 0;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--yellow), var(--yellow-2));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 6px 18px rgba(212, 5, 17, 0.12);
     }
-    .login-box { max-width: 420px; margin: 48px auto; }
-    label { display: block; font-weight: 700; font-size: 0.85rem; margin-top: 10px; }
-    input, select, textarea {
-      width: 100%;
-      margin-top: 4px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 1rem;
+    .burger {
+      width: 44px; height: 40px; border-radius: 10px;
+      background: var(--red); color: #fff; border: 0; font-size: 1.25rem; cursor: pointer;
     }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      background: var(--warn-bg);
-      color: var(--warn-tx);
+
+    .container { max-width: 980px; margin: 0 auto; padding: 18px 14px 48px; }
+    .hero { text-align: center; padding: 12px 6px 18px; }
+    .hero h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.05; font-weight: 950; letter-spacing: -0.02em; }
+    .hero p { margin: 10px auto 16px; max-width: 520px; color: var(--muted); }
+
+    /* Carrusel amarillo */
+    .promo {
+      background: linear-gradient(90deg, var(--yellow), var(--yellow-2));
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 14px 0 10px;
     }
+    .promo-tag { background: var(--red); color: #fff; font-weight: 800; font-size: 0.78rem; padding: 5px 11px; border-radius: 999px; display: inline-block; }
+    .dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; border: 0; background: #E5C8C9; cursor: pointer; padding: 0; }
+    .dot.active { width: 26px; background: var(--red); }
+
+    /* KPIs */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .kpi { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: var(--soft); }
+    .kpi span { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .kpi strong { display: block; font-size: 1.45rem; margin-top: 4px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+    .toolbar input { flex: 1 1 220px; margin: 0; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; }
+    .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    /* Tarjetas de paquetes */
+    .card { border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; background: #fff; }
+    .pkg-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+    .badge { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: var(--run-bg); color: var(--run-tx); }
     .badge.ok { background: var(--ok-bg); color: var(--ok-tx); }
-    .pkg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
-    .muted { color: var(--muted); font-size: 0.9rem; }
-    .hidden { display: none !important; }
-    .banner {
-      background: var(--yellow);
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-weight: 700;
-      margin-bottom: 14px;
-    }
+    .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 0.9rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    /* Drawer & Modal */
+    .drawer-bg, .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; justify-content: flex-end; z-index: 50; }
+    .modal-bg { justify-content: center; align-items: center; padding: 14px; }
+    .drawer { width: min(320px, 88vw); height: 100%; background: #fff; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .modal { width: 100%; max-width: 540px; max-height: 92dvh; overflow: auto; background: #fff; border-radius: 22px; padding: 22px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .ins-box { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #FFF9DC; border: 1px solid #F3DC79; }
   </style>
 </head>
 <body>
-  <section id="loginView" class="wrap">
-    <div class="card login-box">
-      <div class="brand" style="margin-bottom:8px;">EXPRESS</div>
-      <h2 style="margin:0 0 6px;">Iniciar sesión</h2>
-      <form id="loginForm">
-        <label for="userInput">Usuario o número</label>
-        <input id="userInput" required autocomplete="username" />
-        <label for="passInput">Contraseña</label>
-        <input id="passInput" type="password" autocomplete="current-password" />
-        <div style="margin-top:16px;">
-          <button class="btn btn-red" type="submit" style="width:100%;">Ingresar</button>
-        </div>
-        <p id="loginMsg" class="muted" style="color:var(--red);"></p>
+  <section id="loginScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-top"><span class="logo">EXPRESS</span></div>
+      <form id="loginForm" class="auth-body">
+        <h2 style="margin:0 0 4px;">Iniciar sesión</h2>
+        <label for="userField">Usuario o número</label>
+        <input id="userField" required autocomplete="username" />
+        <label for="passField">Contraseña</label>
+        <input id="passField" type="password" autocomplete="current-password" />
+        <p id="loginError" style="color:var(--red);font-weight:700;font-size:0.88rem;min-height:1.2em;margin:8px 0 0;"></p>
+        <button class="btn btn-red" type="submit" style="width:100%;margin-top:10px;">Ingresar</button>
       </form>
     </div>
   </section>
 
-  <section id="appView" class="hidden">
-    <header>
-      <div class="brand">EXPRESS</div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button id="addBtn" class="btn btn-red">+ Agregar paquete</button>
-        <button id="logoutBtn" class="btn btn-ghost">Salir</button>
-      </div>
+  <section id="mainScreen" class="hidden">
+    <header class="topbar">
+      <span class="logo">EXPRESS</span>
+      <button id="openDrawer" class="burger" aria-label="Menú">☰</button>
     </header>
 
-    <div class="wrap">
-      <div id="readonlyBanner" class="banner hidden">Vista de consulta activa</div>
+    <main class="container">
+      <section class="hero">
+        <h1>RASTREO Y GESTIÓN DE ENVÍOS</h1>
+        <p>Controla paquetes en camino, descripción del contenido, valor declarado y cobertura de seguro.</p>
+        <button id="btnAddHero" class="btn btn-red">+ Agregar nuevo paquete</button>
+      </section>
 
-      <div id="formCard" class="card hidden">
-        <h3 id="formTitle" style="margin-top:0;">Nuevo paquete</h3>
-        <form id="pkgForm">
-          <input type="hidden" id="editId" />
-          <div class="row">
-            <div>
-              <label for="tracking">Guía / Código</label>
-              <input id="tracking" required />
-            </div>
-            <div>
-              <label for="status">Estado</label>
-              <select id="status">
-                <option value="En camino" selected>En camino</option>
-                <option value="Entregado">Entregado</option>
-              </select>
-            </div>
-            <div>
-              <label for="valueUsd">Valor declarado (USD)</label>
-              <input id="valueUsd" type="number" min="0" step="0.01" required />
-            </div>
-          </div>
-          <label for="desc">Descripción del contenido</label>
-          <textarea id="desc" rows="2" required></textarea>
-          <label style="display:flex;align-items:center;gap:8px;font-weight:700;">
-            <input id="insured" type="checkbox" style="width:auto;margin:0;" />
-            Agregar seguro al paquete (3 %)
-          </label>
-          <div style="margin-top:14px;display:flex;gap:8px;">
-            <button class="btn btn-red" type="submit">Guardar</button>
-            <button id="cancelForm" class="btn btn-ghost" type="button">Cancelar</button>
-          </div>
-        </form>
-      </div>
+      <section class="promo">
+        <div>
+          <span id="promoTag" class="promo-tag">COBERTURA ACTIVA</span>
+          <h3 id="promoTitle" style="margin:8px 0 4px;">Protege tus envíos con seguro del 3 %</h3>
+          <p id="promoDesc" style="margin:0;color:#2B2400;font-size:0.92rem;">Calcula al instante el valor asegurado sobre el monto declarado.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="prevSlide" class="btn btn-soft">‹</button>
+          <button id="nextSlide" class="btn btn-soft">›</button>
+        </div>
+      </section>
+      <div id="dots" class="dots"></div>
 
-      <div id="pkgList"></div>
-    </div>
+      <section class="kpis">
+        <div class="kpi"><span>Total paquetes</span><strong id="kTotal">0</strong></div>
+        <div class="kpi"><span>En camino</span><strong id="kTransit">0</strong></div>
+        <div class="kpi"><span>Valor declarado</span><strong id="kValue">$0.00</strong></div>
+        <div class="kpi"><span>Asegurados</span><strong id="kInsured">0</strong></div>
+      </section>
+
+      <section class="toolbar">
+        <input id="searchInput" placeholder="Buscar por guía, destinatario o contenido..." />
+        <div class="chips">
+          <button class="chip active" data-filter="all">Todos</button>
+          <button class="chip" data-filter="En camino">En camino</button>
+          <button class="chip" data-filter="Entregado">Entregado</button>
+        </div>
+      </section>
+
+      <section id="list"></section>
+    </main>
   </section>
 
+  <div id="drawerBg" class="drawer-bg hidden">
+    <aside class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="logo">EXPRESS</span>
+        <button id="closeDrawer" class="btn btn-soft">✕</button>
+      </div>
+      <button id="drawerAdd" class="btn btn-red">+ Agregar paquete</button>
+      <button id="drawerLogout" class="btn btn-soft">Cerrar sesión</button>
+    </aside>
+  </div>
+
+  <div id="modalBg" class="modal-bg hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="modalTitle" style="margin:0;">Nuevo paquete</h3>
+        <button id="closeModal" class="btn btn-soft">✕</button>
+      </div>
+      <form id="pkgForm">
+        <input type="hidden" id="pkgId" />
+        <div class="grid2">
+          <div><label>Guía / Código</label><input id="fCode" required /></div>
+          <div>
+            <label>Estado</label>
+            <select id="fStatus">
+              <option value="En camino" selected>En camino</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+          <div><label>Destinatario</label><input id="fRecipient" required /></div>
+          <div><label>Valor declarado (USD)</label><input id="fValue" type="number" min="0" step="0.01" required /></div>
+        </div>
+        <label>Descripción de lo que va en el paquete</label>
+        <textarea id="fDesc" rows="2" required></textarea>
+        <div class="ins-box">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;">
+            <input id="fInsured" type="checkbox" style="width:auto;margin:0;" />
+            Agregar seguro al paquete (3 %)
+          </label>
+          <div id="insCalc" style="margin-top:6px;font-size:0.88rem;color:#5C4600;">Prima: $0.00 · Total asegurado: $0.00</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px;">
+          <button class="btn btn-red" type="submit" style="flex:1;">Guardar paquete</button>
+          <button id="cancelModal" class="btn btn-soft" type="button">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = 'express_pkgs_v1';
-    const SESSION_KEY = 'express_session_v1';
+    const DB_KEY = 'express_full_pkgs_v1';
+    const ROLE_KEY = 'express_full_role_v1';
     const ADMIN_USER = 'admin';
     const ADMIN_PASS = 'admin123';
 
-    const seed = [
-      { id: '1', tracking: 'PKG-1001', status: 'En camino', valueUsd: 250, desc: 'Teléfono y cargador', insured: true }
+    const slides = [
+      { tag: 'COBERTURA ACTIVA', title: 'Protege tus envíos con seguro del 3 %', desc: 'Calcula al instante el valor asegurado sobre el monto declarado.' },
+      { tag: 'RUTA ACTIVA', title: 'Seguimiento claro en camino', desc: 'Revisa descripción, valor y estado de cada paquete en segundos.' },
+      { tag: 'ACCESO RÁPIDO', title: 'Consulta directa por número', desc: 'Comparte el estado de envío sin exponer controles de edición.' }
+    ];
+    let slideIdx = 0;
+
+    const initialPkgs = [
+      { id: '1', code: 'DHL-88412', status: 'En camino', recipient: 'Carlos Mendoza', value: 420, desc: 'Smartphone sellado y accesorios', insured: true },
+      { id: '2', code: 'DHL-88419', status: 'Entregado', recipient: 'Valeria Rojas', value: 130, desc: 'Repuestos electrónicos', insured: false }
     ];
 
-    const loadPkgs = () => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : seed;
-      } catch { return seed; }
-    };
-    const savePkgs = (list) => localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    let pkgs = JSON.parse(localStorage.getItem(DB_KEY) || 'null') || initialPkgs;
+    let role = localStorage.getItem(ROLE_KEY) || null;
+    let filter = 'all';
 
-    let role = localStorage.getItem(SESSION_KEY) || null;
-    let pkgs = loadPkgs();
+    const save = () => localStorage.setItem(DB_KEY, JSON.stringify(pkgs));
+    const money = (n) => '$' + Number(n || 0).toFixed(2);
 
-    const loginView = document.getElementById('loginView');
-    const appView = document.getElementById('appView');
-    const addBtn = document.getElementById('addBtn');
-    const readonlyBanner = document.getElementById('readonlyBanner');
-    const formCard = document.getElementById('formCard');
-    const pkgList = document.getElementById('pkgList');
+    function renderSlides() {
+      const s = slides[slideIdx];
+      document.getElementById('promoTag').textContent = s.tag;
+      document.getElementById('promoTitle').textContent = s.title;
+      document.getElementById('promoDesc').textContent = s.desc;
+      document.getElementById('dots').innerHTML = slides.map((_, i) =>
+        `<button class="dot ${i === slideIdx ? 'active' : ''}" onclick="setSlide(${i})"></button>`
+      ).join('');
+    }
+    window.setSlide = (i) => { slideIdx = i; renderSlides(); };
 
-    function render() {
-      if (!role) {
-        loginView.classList.remove('hidden');
-        appView.classList.add('hidden');
-        return;
-      }
-      loginView.classList.add('hidden');
-      appView.classList.remove('hidden');
+    function renderApp() {
       const isAdmin = role === 'admin';
-      addBtn.classList.toggle('hidden', !isAdmin);
-      readonlyBanner.classList.toggle('hidden', isAdmin);
-      if (!isAdmin) formCard.classList.add('hidden');
+      document.getElementById('btnAddHero').classList.toggle('hidden', !isAdmin);
+      document.getElementById('drawerAdd').classList.toggle('hidden', !isAdmin);
 
-      pkgList.innerHTML = pkgs.map(p => {
-        const insFee = p.insured ? (Number(p.valueUsd) * 0.03).toFixed(2) : '0.00';
+      document.getElementById('kTotal').textContent = pkgs.length;
+      document.getElementById('kTransit').textContent = pkgs.filter(p => p.status === 'En camino').length;
+      document.getElementById('kValue').textContent = money(pkgs.reduce((a, b) => a + Number(b.value || 0), 0));
+      document.getElementById('kInsured').textContent = pkgs.filter(p => p.insured).length;
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const rows = pkgs.filter(p => {
+        const okFilter = filter === 'all' || p.status === filter;
+        const okQuery = !q || [p.code, p.recipient, p.desc].some(x => String(x).toLowerCase().includes(q));
+        return okFilter && okQuery;
+      });
+
+      document.getElementById('list').innerHTML = rows.map(p => {
+        const fee = p.insured ? Number(p.value) * 0.03 : 0;
         const badgeClass = p.status === 'Entregado' ? 'badge ok' : 'badge';
         return `
-          <div class="card pkg">
-            <div>
-              <strong>${p.tracking}</strong> <span class="${badgeClass}">${p.status}</span>
-              <div class="muted">${p.desc}</div>
-              <div class="muted">Valor: $${Number(p.valueUsd).toFixed(2)} · Seguro: ${p.insured ? 'Sí ($' + insFee + ')' : 'No'}</div>
+          <article class="card">
+            <div class="pkg-top">
+              <div><strong>${p.code}</strong> · <span style="color:var(--muted)">${p.recipient}</span></div>
+              <span class="${badgeClass}">${p.status}</span>
+            </div>
+            <p style="margin:8px 0 0;">${p.desc}</p>
+            <div class="meta">
+              <div><strong>Valor:</strong> ${money(p.value)}</div>
+              <div><strong>Seguro (3 %):</strong> ${p.insured ? 'Sí (' + money(fee) + ')' : 'No'}</div>
+              <div><strong>Total asegurado:</strong> ${money(Number(p.value) + fee)}</div>
             </div>
             ${isAdmin ? `
-              <div style="display:flex;gap:8px;">
-                <button class="btn btn-ghost" onclick="editPkg('${p.id}')">Editar</button>
-                <button class="btn btn-ghost" onclick="delPkg('${p.id}')">Borrar</button>
+              <div class="actions">
+                <button class="btn btn-soft" onclick="toggleStatus('${p.id}')">Cambiar estado</button>
+                <button class="btn btn-soft" onclick="openEdit('${p.id}')">Editar</button>
+                <button class="btn btn-soft" onclick="removePkg('${p.id}')">Eliminar</button>
               </div>` : ''}
-          </div>
+          </article>
         `;
-      }).join('') || '<div class="card muted">Sin paquetes registrados.</div>';
+      }).join('') || '<div class="card" style="color:var(--muted)">No hay paquetes para mostrar.</div>';
+    }
+
+    function syncScreen() {
+      if (!role) {
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('mainScreen').classList.add('hidden');
+      } else {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainScreen').classList.remove('hidden');
+        renderSlides();
+        renderApp();
+      }
+    }
+
+    function calcIns() {
+      const v = Number(document.getElementById('fValue').value || 0);
+      const on = document.getElementById('fInsured').checked;
+      const fee = on ? v * 0.03 : 0;
+      document.getElementById('insCalc').textContent = `Prima: ${money(fee)} · Total asegurado: ${money(v + fee)}`;
     }
 
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const u = document.getElementById('userInput').value.trim();
-      const p = document.getElementById('passInput').value;
-      const msg = document.getElementById('loginMsg');
-      if (u === ADMIN_USER && p === ADMIN_PASS) {
-        role = 'admin';
-      } else if (/^\d+$/.test(u)) {
-        role = 'viewer';
-      } else {
-        msg.textContent = 'Datos no válidos.';
-        return;
-      }
-      msg.textContent = '';
-      localStorage.setItem(SESSION_KEY, role);
-      render();
+      const u = document.getElementById('userField').value.trim();
+      const p = document.getElementById('passField').value;
+      const err = document.getElementById('loginError');
+      if (u === ADMIN_USER && p === ADMIN_PASS) role = 'admin';
+      else if (/^\d+$/.test(u)) role = 'viewer';
+      else { err.textContent = 'Credenciales inválidas.'; return; }
+      err.textContent = '';
+      localStorage.setItem(ROLE_KEY, role);
+      syncScreen();
     });
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      role = null;
-      localStorage.removeItem(SESSION_KEY);
-      render();
-    });
+    const logout = () => { role = null; localStorage.removeItem(ROLE_KEY); document.getElementById('drawerBg').classList.add('hidden'); syncScreen(); };
+    document.getElementById('drawerLogout').addEventListener('click', logout);
+    document.getElementById('openDrawer').addEventListener('click', () => document.getElementById('drawerBg').classList.remove('hidden'));
+    document.getElementById('closeDrawer').addEventListener('click', () => document.getElementById('drawerBg').classList.add('hidden'));
 
-    addBtn.addEventListener('click', () => {
-      document.getElementById('formTitle').textContent = 'Nuevo paquete';
-      document.getElementById('editId').value = '';
+    const openNew = () => {
+      if (role !== 'admin') return;
+      document.getElementById('drawerBg').classList.add('hidden');
+      document.getElementById('modalTitle').textContent = 'Nuevo paquete';
       document.getElementById('pkgForm').reset();
-      document.getElementById('status').value = 'En camino';
-      formCard.classList.remove('hidden');
-    });
+      document.getElementById('pkgId').value = '';
+      document.getElementById('fStatus').value = 'En camino';
+      document.getElementById('fCode').value = 'DHL-' + Math.floor(10000 + Math.random() * 90000);
+      calcIns();
+      document.getElementById('modalBg').classList.remove('hidden');
+    };
+    document.getElementById('btnAddHero').addEventListener('click', openNew);
+    document.getElementById('drawerAdd').addEventListener('click', openNew);
 
-    document.getElementById('cancelForm').addEventListener('click', () => {
-      formCard.classList.add('hidden');
-    });
+    const closeModal = () => document.getElementById('modalBg').classList.add('hidden');
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('cancelModal').addEventListener('click', closeModal);
+    document.getElementById('fValue').addEventListener('input', calcIns);
+    document.getElementById('fInsured').addEventListener('change', calcIns);
 
     document.getElementById('pkgForm').addEventListener('submit', (e) => {
       e.preventDefault();
       if (role !== 'admin') return;
-      const id = document.getElementById('editId').value || String(Date.now());
+      const id = document.getElementById('pkgId').value || String(Date.now());
       const item = {
         id,
-        tracking: document.getElementById('tracking').value.trim(),
-        status: document.getElementById('status').value,
-        valueUsd: Number(document.getElementById('valueUsd').value || 0),
-        desc: document.getElementById('desc').value.trim(),
-        insured: document.getElementById('insured').checked
+        code: document.getElementById('fCode').value.trim(),
+        status: document.getElementById('fStatus').value,
+        recipient: document.getElementById('fRecipient').value.trim(),
+        value: Number(document.getElementById('fValue').value || 0),
+        desc: document.getElementById('fDesc').value.trim(),
+        insured: document.getElementById('fInsured').checked
       };
-      const idx = pkgs.findIndex(x => x.id === id);
-      if (idx >= 0) pkgs[idx] = item; else pkgs.unshift(item);
-      savePkgs(pkgs);
-      formCard.classList.add('hidden');
-      render();
+      const i = pkgs.findIndex(x => x.id === id);
+      if (i >= 0) pkgs[i] = item; else pkgs.unshift(item);
+      save();
+      closeModal();
+      renderApp();
     });
 
-    window.editPkg = (id) => {
+    window.openEdit = (id) => {
       if (role !== 'admin') return;
       const p = pkgs.find(x => x.id === id);
       if (!p) return;
-      document.getElementById('formTitle').textContent = 'Editar paquete';
-      document.getElementById('editId').value = p.id;
-      document.getElementById('tracking').value = p.tracking;
-      document.getElementById('status').value = p.status;
-      document.getElementById('valueUsd').value = p.valueUsd;
-      document.getElementById('desc').value = p.desc;
-      document.getElementById('insured').checked = Boolean(p.insured);
-      formCard.classList.remove('hidden');
+      document.getElementById('modalTitle').textContent = 'Editar paquete';
+      document.getElementById('pkgId').value = p.id;
+      document.getElementById('fCode').value = p.code;
+      document.getElementById('fStatus').value = p.status;
+      document.getElementById('fRecipient').value = p.recipient;
+      document.getElementById('fValue').value = p.value;
+      document.getElementById('fDesc').value = p.desc;
+      document.getElementById('fInsured').checked = Boolean(p.insured);
+      calcIns();
+      document.getElementById('modalBg').classList.remove('hidden');
     };
 
-    window.delPkg = (id) => {
+    window.toggleStatus = (id) => {
+      if (role !== 'admin') return;
+      const p = pkgs.find(x => x.id === id);
+      if (!p) return;
+      p.status = p.status === 'En camino' ? 'Entregado' : 'En camino';
+      save();
+      renderApp();
+    };
+
+    window.removePkg = (id) => {
       if (role !== 'admin') return;
       pkgs = pkgs.filter(x => x.id !== id);
-      savePkgs(pkgs);
-      render();
+      save();
+      renderApp();
     };
 
-    render();
+    document.getElementById('prevSlide').addEventListener('click', () => { slideIdx = (slideIdx - 1 + slides.length) % slides.length; renderSlides(); });
+    document.getElementById('nextSlide').addEventListener('click', () => { slideIdx = (slideIdx + 1) % slides.length; renderSlides(); });
+    document.getElementById('searchInput').addEventListener('input', renderApp);
+    document.querySelectorAll('.chip').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filter = btn.dataset.filter;
+      renderApp();
+    }));
+
+    syncScreen();
   </script>
 </body>
 </html>
